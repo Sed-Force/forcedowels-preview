@@ -2,6 +2,8 @@
 // Internal notification email for Force Dowel team when international order is placed
 // Hybrid template combining standard order details + international shipping information
 
+import { emailBranding } from '@/server/email';
+
 export function buildInternationalInternalNotificationHTML(data = {}) {
   const {
     invoiceNumber = '',
@@ -35,7 +37,7 @@ export function buildInternationalInternalNotificationHTML(data = {}) {
     });
   };
 
-  const logoUrl = `${(process.env.NEXT_PUBLIC_BASE_URL || '').replace(/\/$/, '')}/images/LOGO_Wordmark+Icon-WhiteAccent@1024.png`;
+  const { logoUrl } = emailBranding();
 
   // Build order items row
   let itemRow = '';

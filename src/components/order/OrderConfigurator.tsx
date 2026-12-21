@@ -202,11 +202,11 @@ export function OrderConfigurator() {
         <p>For orders exceeding 960,000 units or for special requirements, please contact our sales team.</p>
         <ButtonLink variant="accent" href="/contact">Contact Sales</ButtonLink>
 
-        <h3 className="mt-4">International Orders</h3>
+        {/* <h3 className="mt-4">International Orders</h3>
         <p className="mt-0 mb-3 text-sm text-fg-muted">
           Don&apos;t see your country listed? Click here to make an order and request shipping rates.
         </p>
-        <Button variant="accent" onClick={() => setIntlOpen(true)}>International Orders</Button>
+        <Button variant="accent" onClick={() => setIntlOpen(true)}>International Orders</Button> */}
       </div>
 
       {/* RIGHT: calculator */}

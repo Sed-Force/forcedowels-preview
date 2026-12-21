@@ -1,6 +1,8 @@
 // /api/_lib/email/internationalOrderConfirmation.js
 // Returns { subject, preheader, text, html } for an international order-confirmation email.
 
+import { emailBranding } from '@/server/email';
+
 export function buildInternationalOrderConfirmationEmail(data = {}) {
   const {
     customer_name = 'Customer',
@@ -21,7 +23,7 @@ export function buildInternationalOrderConfirmationEmail(data = {}) {
     ship_postal = '',
     ship_country = '',
     order_url = '',
-    absolute_logo_url = `${(process.env.NEXT_PUBLIC_BASE_URL || '').replace(/\/$/, '')}/images/LOGO_Wordmark+Icon-WhiteAccent@1024.png`,
+    absolute_logo_url = emailBranding().logoUrl,
     is_test = false,
   } = data;
 
@@ -95,7 +97,7 @@ export function buildInternationalOrderConfirmationEmail(data = {}) {
                 <table width="100%">
                   <tr>
                     <td align="left">
-                      <img src="${absolute_logo_url}" alt="Force Dowel Company" width="160" height="auto" style="border-radius:999px;">
+                      <img src="${absolute_logo_url}" alt="Force Dowel Company" width="200" height="auto" style="display:block;border:0;">
                     </td>
                     <td align="right" style="font:600 14px/1.2 Inter,Segoe UI,Roboto,Arial,sans-serif;opacity:.85;">
                       Order # ${order_number}
