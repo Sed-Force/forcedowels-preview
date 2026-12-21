@@ -1,14 +1,19 @@
 import type Stripe from 'stripe';
+import { parseCart } from '@/lib/cart';
 import {
-  bulkProductName, bulkTotalCents, compactSummaryLines, kitPriceCents, kitProductName, kitUnits,
-  normalizeSizeId, pickTier, sizeLabel, type OrderLine,
+  bulkProductName, bulkTotalCents, compactSummaryLines, formatItemsSummary, kitPriceCents, kitProductName, kitUnits,
+  normalizeSizeId, pickTier, sizeLabel, type OrderLine, type SizeId,
 } from '@/lib/products';
 import { verifyAuth } from '@/server/auth';
 import { getAvailabilityMap } from '@/server/availability';
 import { buildEmailHtml } from '@/server/email/internationalRequest';
+import { buildInternationalRequestAcknowledgement } from '@/server/email/internationalRequestAcknowledgement';
+import { CONTACT } from '@/lib/site';
 import { emailBranding, getResend, parseList, subjectPrefix } from '@/server/email';
 import { errorMessage, jsonError, readJson, siteBaseUrl } from '@/server/http';
 import { getStripe } from '@/server/stripe';
+
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 interface InternationalOrderBody {
   action?: 'request' | 'reserve';
@@ -24,6 +29,8 @@ interface InternationalOrderBody {
   tax_id?: string;
   comments?: string;
   size?: string;
+  /** Whole-cart request (checkout page). Used instead of order_type/quantity/size. */
+  items?: unknown;
   shipping_label?: { filename?: string; content?: string; type?: string };
 }
 
@@ -124,19 +131,32 @@ export async function POST(request: Request) {
     email, phone, shipping_address, tax_id, comments, shipping_label,
   } = body;
 
-  if (!action || !order_type || !quantity || !business_name || !contact_name || !email || !phone || !shipping_address || !tax_id) {
+  // A request is either a whole cart (`items`) or a single kit/bulk line (order_type + quantity).
+  const cartLines = body.items === undefined ? null : parseCart(JSON.stringify(body.items));
+  const hasOrder = cartLines ? cartLines.length > 0 : Boolean(order_type && quantity);
+
+  if (!action || !hasOrder || !business_name || !contact_name || !email || !phone || !shipping_address || !tax_id) {
     return jsonError(400, 'Missing required fields');
   }
   if (action !== 'request' && action !== 'reserve') {
     return jsonError(400, 'Invalid action. Must be "request" or "reserve"');
   }
+  if (!EMAIL_PATTERN.test(email.trim())) {
+    return jsonError(400, 'Invalid email', { message: 'Please enter a valid email address so we can send your quote.' });
+  }
+  if (cartLines && action === 'reserve') {
+    return jsonError(400, 'Reserving stock is only available for single-line orders');
+  }
 
-  const sizeId = normalizeSizeId(body.size);
+  const sizeIds: SizeId[] = cartLines
+    ? [...new Set(cartLines.map((line) => line.sizeId))]
+    : [normalizeSizeId(body.size)];
   try {
     const availability = await getAvailabilityMap();
-    if (availability[sizeId] === false) {
+    const soldOut = sizeIds.find((id) => availability[id] === false);
+    if (soldOut) {
       return jsonError(400, 'size_out_of_stock', {
-        message: `${sizeLabel(sizeId)} is currently out of stock. Please choose another size.`,
+        message: `${sizeLabel(soldOut)} is currently out of stock. Please remove it from your order or choose another size.`,
       });
     }
   } catch (err) {
@@ -157,7 +177,9 @@ export async function POST(request: Request) {
 
   const identity = await verifyAuth(request);
   const { blue, logoUrl, logoHeight } = emailBranding();
-  const quantityDisplay = display || `${quantity} ${order_type === 'kit' ? 'kit(s)' : 'units'} — ${sizeLabel(sizeId)}`;
+  const quantityDisplay = cartLines
+    ? formatItemsSummary(cartLines)
+    : display || `${quantity} ${order_type === 'kit' ? 'kit(s)' : 'units'} — ${sizeLabel(sizeIds[0])}`;
 
   const html = buildEmailHtml({
     action: 'request',
@@ -210,5 +232,36 @@ export async function POST(request: Request) {
     console.error('[International Order] Email error:', error);
     return jsonError(502, 'Email send failed', { detail: error.message });
   }
-  return Response.json({ ok: true, emailSent: true, emailId: data?.id ?? null, status: 'requested' });
+
+  // Acknowledge the request to the customer. The team already has it, so a failure here is logged, not fatal.
+  let confirmationSent = false;
+  try {
+    const ack = buildInternationalRequestAcknowledgement({
+      contactName: contact_name,
+      businessName: business_name,
+      orderSummary: quantityDisplay,
+      deliveryAddress: shipping_address,
+      taxId: tax_id,
+      notes: comments,
+      supportEmail: primary || CONTACT.email,
+      supportPhone: CONTACT.phone,
+      brandBlue: blue,
+      logoUrl,
+      logoHeight,
+    });
+    const { error: ackError } = await resend.emails.send({
+      from: process.env.EMAIL_FROM,
+      to: email.trim(),
+      subject: `${subjectPrefix()}${ack.subject}`,
+      html: ack.html,
+      text: ack.text,
+      replyTo: primary || undefined,
+    });
+    if (ackError) console.error('[International Order] Customer confirmation failed:', ackError);
+    else confirmationSent = true;
+  } catch (err) {
+    console.error('[International Order] Customer confirmation failed:', err);
+  }
+
+  return Response.json({ ok: true, emailSent: true, confirmationSent, emailId: data?.id ?? null, status: 'requested' });
 }

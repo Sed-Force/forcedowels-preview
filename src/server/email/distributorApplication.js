@@ -1,5 +1,7 @@
 // Distributor application notification e-mail (HTML).
 
+import { emailBranding } from '@/server/email';
+
 export function buildProfessionalEmail({
   company, contact_name, email, phone, website,
   street, city, state, zip, country,
@@ -7,7 +9,7 @@ export function buildProfessionalEmail({
   monthly_volume, territory, compatibility, notes,
   submittedDate
 }) {
-  const logoUrl = process.env.EMAIL_LOGO_URL || 'https://forcedowels-preview.vercel.app/images/LOGO_Wordmark+Icon-WhiteAccent@1024.png';
+  const { logoUrl } = emailBranding();
   const brandColor = '#1C4A99';
 
   return `

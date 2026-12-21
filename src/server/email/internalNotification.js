@@ -3,6 +3,7 @@
 
 import { kitPriceCents, kitUnits, pickTier, sizeLabel } from '@/lib/products';
 import { formatMoney, lineTotalCents, resolveOrderLines, unitPriceForLine } from './orderFormatting';
+import { emailBranding } from '@/server/email';
 
 export function buildInternalNotificationHTML({ invoiceNumber, customerName, customerEmail, customerPhone, orderDate, sessionId, subtotalCents, shippingCents, taxCents, totalCents, metaSummary, shippingMethod, shippingAddress, billingAddress, isTest, showDownloadButton = true }) {
   const { tests = 0 } = metaSummary || {};
@@ -48,7 +49,7 @@ export function buildInternalNotificationHTML({ invoiceNumber, customerName, cus
   }
 
   const baseUrl = (process.env.NEXT_PUBLIC_BASE_URL || 'https://forcedowels.com').replace(/\/$/, '');
-  const logoUrl = process.env.EMAIL_LOGO_URL || `${baseUrl}/images/LOGO_Wordmark+Icon-WhiteAccent@1024.png`;
+  const { logoUrl } = emailBranding();
   const downloadUrl = `${baseUrl}/api/order-print?session=${encodeURIComponent(sessionId || '')}`;
   const testBanner = isTest ? '<tr><td style="padding:16px;background:#fbbf24;text-align:center;"><h2 style="margin:0;color:#1b2437;">🧪 TEST ORDER - Email System Verification</h2></td></tr>' : '';
   const downloadRow = showDownloadButton ? `

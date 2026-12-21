@@ -67,7 +67,7 @@ theme toggle, `AdminButton`/`AdminCard`/forms wrap the storefront `Button`/`Card
 | Stripe | `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` |
 | Clerk (sign-in) | `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`, `CLERK_SECRET_KEY` |
 | Database (Neon) | `NEON_DATABASE_URL` → `DATABASE_URL_UNPOOLED` → `DATABASE_URL` (first one set is used) |
-| E-mail (Resend) | `RESEND_API_KEY`, `EMAIL_FROM`, `EMAIL_BCC`, `CONTACT_INBOX`, `EMAIL_LOGO_URL` |
+| E-mail (Resend) | `RESEND_API_KEY`, `EMAIL_FROM`, `EMAIL_BCC`, `CONTACT_INBOX` |
 | Shipping | `SHIP_FROM_*`, `UPS_*`, `USPS_*`, `TQL_*`, `NEXT_PUBLIC_TQL_SUBSCRIPTION_KEY` |
 | Site | `NEXT_PUBLIC_BASE_URL`, `NEXT_PUBLIC_LOGO_URL` |
 | **Admin (new)** | `ADMIN_USERNAME`, `ADMIN_PASSWORD`, `ADMIN_SESSION_SECRET` |
